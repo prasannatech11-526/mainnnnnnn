@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stationery Stock Management</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+    <!-- JS Libraries for PDF/Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-container">
+        <div class="card login-card">
+            <div class="logo center-logo text-center">
+                <i class="fa-solid fa-shapes"></i>
+                <span>Stationery<span class="highlight">Manager</span></span>
+            </div>
+            <div id="login-section">
+                <h2 class="text-center" style="margin-bottom: 1.5rem;">Admin Login</h2>
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="login-username" value="admin" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="login-password" value="admin123" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                    <div class="auth-links text-center" style="margin-top: 1rem;">
+                        <a href="#" onclick="showSection('register-section')" style="color: var(--primary); text-decoration: none;">Create Account</a> | 
+                        <a href="#" onclick="showSection('forgot-section')" style="color: var(--primary); text-decoration: none;">Forgot Password?</a>
+                    </div>
+                </form>
+                <p id="login-error" class="hidden text-center text-danger" style="color: var(--danger); margin-top: 1rem; font-size: 0.875rem;">Invalid username or password.</p>
+            </div>
+
+            <div id="register-section" class="hidden">
+                <h2 class="text-center" style="margin-bottom: 1.5rem;">Register</h2>
+                <form id="register-form" onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="reg-username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email (Gmail)</label>
+                        <input type="email" id="reg-email" placeholder="example@gmail.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password (Min 8 chars)</label>
+                        <input type="password" id="reg-password" minlength="8" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Sign Up</button>
+                    <div class="auth-links text-center" style="margin-top: 1rem;">
+                        <a href="#" onclick="showSection('login-section')" style="color: var(--primary); text-decoration: none;">Back to Login</a>
+                    </div>
+                </form>
+                <p id="reg-error" class="hidden text-center text-danger" style="color: var(--danger); margin-top: 1rem; font-size: 0.875rem;">Error registering.</p>
+                <p id="reg-success" class="hidden text-center text-success" style="color: var(--secondary); margin-top: 1rem; font-size: 0.875rem;">Registration successful! You can login now.</p>
+            </div>
+
+            <div id="forgot-section" class="hidden">
+                <h2 class="text-center" style="margin-bottom: 1.5rem;">Reset Password</h2>
+                <form id="forgot-form" onsubmit="handleForgot(event)">
+                    <div class="form-group">
+                        <label>Email (Gmail)</label>
+                        <input type="email" id="forgot-email" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Send Reset Link</button>
+                    <div class="auth-links text-center" style="margin-top: 1rem;">
+                        <a href="#" onclick="showSection('login-section')" style="color: var(--primary); text-decoration: none;">Back to Login</a>
+                    </div>
+                </form>
+                <p id="forgot-msg" class="hidden text-center" style="margin-top: 1rem; font-size: 0.875rem; color: var(--primary);"></p>
+                <p id="forgot-error" class="hidden text-center text-danger" style="color: var(--danger); margin-top: 1rem; font-size: 0.875rem;">Email not found.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container hidden" id="main-app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-shapes"></i>
+                <span>Stationery<span class="highlight">Manager</span></span>
+            </div>
+            <ul class="nav-links">
+                <li class="active" onclick="navigateTo('dashboard')"><i class="fa-solid fa-chart-pie"></i> Dashboard</li>
+                <li onclick="navigateTo('items')"><i class="fa-solid fa-box-open"></i> Items</li>
+                <li onclick="navigateTo('stock-in')"><i class="fa-solid fa-arrow-down-long"></i> Stock In</li>
+                <li onclick="navigateTo('stock-out')"><i class="fa-solid fa-arrow-up-long"></i> Stock Out</li>
+                <li onclick="navigateTo('reports')"><i class="fa-solid fa-file-contract"></i> Reports</li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header>
+                <h2 id="page-title">Dashboard</h2>
+                <div class="user-profile">
+                    <span>Admin</span>
+                    <div class="avatar"><i class="fa-solid fa-user"></i></div>
+                    <button class="btn btn-outline sm" onclick="handleLogout()" style="margin-left: 1rem;">Logout</button>
+                </div>
+            </header>
+
+            <!-- Views -->
+            <div id="dashboard-view" class="view active">
+                <div class="stats-grid">
+                    <div class="card stat-card">
+                        <div class="icon-bg blue"><i class="fa-solid fa-cubes"></i></div>
+                        <div class="stat-info">
+                            <h3>Total Stock</h3>
+                            <p id="stat-total-stock">0</p>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="icon-bg green"><i class="fa-solid fa-box"></i></div>
+                        <div class="stat-info">
+                            <h3>Total Items</h3>
+                            <p id="stat-total-items">0</p>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="icon-bg orange"><i class="fa-solid fa-arrow-down"></i></div>
+                        <div class="stat-info">
+                            <h3>Today's In</h3>
+                            <p id="stat-today-in">0</p>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="icon-bg red"><i class="fa-solid fa-arrow-up"></i></div>
+                        <div class="stat-info">
+                            <h3>Today's Out</h3>
+                            <p id="stat-today-out">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="quick-actions">
+                    <h3>Quick Actions</h3>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="navigateTo('stock-in')"><i class="fa-solid fa-plus"></i> Add Stock</button>
+                        <button class="btn btn-danger" onclick="navigateTo('stock-out')"><i class="fa-solid fa-minus"></i> Issue Stock</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="items-view" class="view hidden">
+                <div class="toolbar">
+                    <button class="btn btn-primary" onclick="openModal('add-item-modal')"><i class="fa-solid fa-plus"></i> Add New Item</button>
+                </div>
+                <div class="card table-container">
+                    <table id="items-table">
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Unit</th>
+                                <th>Total Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="stock-in-view" class="view hidden">
+                <div class="card form-card">
+                    <h3>Bulk Stock Entry</h3>
+                    <div class="form-group inline">
+                        <label>Date</label>
+                        <input type="date" id="stock-in-date">
+                    </div>
+                    <table class="form-table" id="bulk-stock-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Quantity</th>
+                                <th>Unit</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rows go here -->
+                        </tbody>
+                    </table>
+                    <button class="btn btn-secondary sm" onclick="addBulkRow()"><i class="fa-solid fa-plus"></i> Add Row</button>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" onclick="submitBulkStockIn()">Save All Entries</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="stock-out-view" class="view hidden">
+                <div class="card form-card compact">
+                    <h3>Issue Stock</h3>
+                    <form onsubmit="submitStockOut(event)">
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="stock-out-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Department</label>
+                            <select id="stock-out-dept" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Item</label>
+                            <select id="stock-out-item" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input type="number" id="stock-out-qty" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Purpose</label>
+                            <input type="text" id="stock-out-purpose" placeholder="e.g. Exam sheets" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Issue Stock</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="reports-view" class="view hidden">
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchReportTab('issued')">Issued Stock</button>
+                    <button class="tab-btn" onclick="switchReportTab('received')">Received Stock</button>
+                </div>
+                
+                <div class="filters card">
+                    <div class="filter-group">
+                        <label>Start Date</label>
+                        <input type="date" id="report-start">
+                    </div>
+                    <div class="filter-group">
+                        <label>End Date</label>
+                        <input type="date" id="report-end">
+                    </div>
+                    <div class="filter-group">
+                        <label>Item</label>
+                        <select id="report-item"><option value="">All Items</option></select>
+                    </div>
+                    <div class="filter-group" id="dept-filter-group">
+                        <label>Department</label>
+                        <select id="report-dept"><option value="">All Departments</option></select>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadReportData()">Filter</button>
+                    <div class="export-buttons">
+                        <button class="btn btn-outline" onclick="exportReport('excel')"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                        <button class="btn btn-outline" onclick="exportReport('pdf')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <table id="reports-table">
+                        <thead id="reports-table-head"></thead>
+                        <tbody id="reports-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="add-item-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('add-item-modal')">&times;</span>
+            <h3>Add New Item</h3>
+            <form onsubmit="submitAddItem(event)">
+                <div class="form-group">
+                    <label>Item Name</label>
+                    <input type="text" id="new-item-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Unit</label>
+                    <select id="new-item-unit" required>
+                        <option value="Piece">Piece</option>
+                        <option value="Bundle">Bundle</option>
+                        <option value="Box">Box</option>
+                        <option value="Packet">Packet</option>
+                    </select>
+                </div>
+                 <div class="form-group">
+                    <label>Opening Quantity</label>
+                    <input type="number" id="new-item-qty" value="0" min="0">
+                </div>
+                <button type="submit" class="btn btn-primary">Save Item</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
